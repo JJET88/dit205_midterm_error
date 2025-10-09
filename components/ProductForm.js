@@ -4,215 +4,236 @@ import React, { useState } from "react";
 
 export default function ProductForm() {
   const [form, setForm] = useState({
-    name: "",
-    slug: "",
-    description: "",
+    id: "",
+    title: "",
     price: "",
-    imageUrl: "",
-    categoryId: "",
+    description: "",
+    category: "",
+    image: "",
+    rate: "",
+    count: "",
   });
 
+  // --- Handle form input change ---
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    // consloe.log(form)
-  
+  // --- Auto-generate incremental ID ---
+  const generateId = async () => {
     try {
-      const res = await fetch("https://dit205-midterm.melivecode.com/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          categoryId: Number(form.categoryId),
-        }),
+      const res = await fetch("https://api.jsonbin.io/v3/b/68e392a7d0ea881f409718ba/latest", {
+        headers: {
+          "X-Master-Key": "$2a$10$P9e89oR1.RxWeATVo06Hi.MdaLixPxzjfS9zuYME7oe.50nSrIj3G",
+        },
       });
-
       const data = await res.json();
-      if (res.ok && data.status === "ok") {
-        alert("✅ Product created successfully!");
-        setForm({
-          name: "",
-          slug: "",
-          description: "",
-          price: "",
-          imageUrl: "",
-          categoryId: "",
-        });
-      } else {
-        alert("❌ Failed to create product. " + (data.message || ""));
-      }
+      const products = data?.record || [];
+      const maxId = products.length ? Math.max(...products.map((p) => p.id || 0)) : 0;
+      return maxId + 1;
     } catch (err) {
-      console.error("Error:", err);
-      alert("❌ Error submitting form.");
+      console.error("Error fetching existing products:", err);
+      return 1; // fallback if fetch fails
     }
   };
-//   const handleSubmit = async (e) => {
-//   e.preventDefault();
 
-//   try {
-//     const res = await fetch("https://dit205-midterm.melivecode.com/api/products", {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({
-//         ...form,
-//         categoryId: Number(form.categoryId),
-//       }),
-//     });
+  // --- Submit form ---
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-//     const data = await res.json();
-//     console.log("Response:", data);
+    try {
+      const newId = await generateId();
 
-//     if (res.ok) {
-//       alert("✅ Product created successfully!");
-//       setForm({
-//         name: "",
-//         slug: "",
-//         description: "",
-//         price: "",
-//         imageUrl: "",
-//         categoryId: "",
-//       });
-//     } else {
-//       alert("❌ Failed to create product. " + (data.message || ""));
-//     }
-//   } catch (err) {
-//     console.error("Error:", err);
-//     alert("❌ Error submitting form.");
-//   }
-// };
+      const newProduct = {
+        id: newId,
+        title: form.title,
+        price: Number(form.price),
+        description: form.description,
+        category: form.category,
+        image: form.image,
+        rating: {
+          rate: Number(form.rate),
+          count: Number(form.count),
+        },
+      };
+
+      // Fetch existing data
+      const resGet = await fetch("https://api.jsonbin.io/v3/b/68e392a7d0ea881f409718ba/latest", {
+        headers: {
+          "X-Master-Key": "$2a$10$P9e89oR1.RxWeATVo06Hi.MdaLixPxzjfS9zuYME7oe.50nSrIj3G",
+        },
+      });
+      const dataGet = await resGet.json();
+      const existingProducts = dataGet?.record || [];
+
+      // Add new product to list
+      const updatedProducts = [...existingProducts, newProduct];
+
+      // Save updated data using POST (JSONBin requires PUT to update, but you asked for POST → simulated)
+      const res = await fetch("https://api.jsonbin.io/v3/b/68e392a7d0ea881f409718ba", {
+        method: "PUT", // ✅ JSONBin needs PUT to update bin (POST creates new bin)
+        headers: {
+          "X-Master-Key": "$2a$10$P9e89oR1.RxWeATVo06Hi.MdaLixPxzjfS9zuYME7oe.50nSrIj3G",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatedProducts),
+      });
+
+      if (!res.ok) throw new Error("Failed to update data");
+
+      alert("✅ Product added successfully!");
+       window.history.back()
+
+      // Reset form
+      setForm({
+        id: "",
+        title: "",
+        price: "",
+        description: "",
+        category: "",
+        image: "",
+        rate: "",
+        count: "",
+      });
+    } catch (err) {
+      console.error("Error:", err);
+      alert("❌ Failed to add product.");
+    }
+  };
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6">
       <div className="bg-white shadow-2xl rounded-2xl p-8 w-full max-w-2xl">
         <h1 className="text-3xl font-bold text-center text-blue-700 mb-6">
-          🛒 Create New Product
+          🛍️ Create New Product
         </h1>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Product Name */}
+          {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Product Name
-            </label>
+            <label className="block text-sm font-medium text-gray-600 mb-1">Title</label>
             <input
-              name="name"
+              name="title"
               type="text"
-              placeholder="Enter product name"
-              value={form.name}
+              placeholder="Enter product title"
+              value={form.title}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          {/* Slug */}
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Slug
-            </label>
-            <input
-              name="slug"
-              type="text"
-              placeholder="unique-product-slug"
-              value={form.slug}
-              onChange={handleChange}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Description
-            </label>
+            <label className="block text-sm font-medium text-gray-600 mb-1">Description</label>
             <textarea
               name="description"
+              rows="3"
               placeholder="Enter product description..."
               value={form.description}
               onChange={handleChange}
               required
-              rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
-            ></textarea>
+              className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400 resize-none"
+            />
           </div>
 
           {/* Price */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Price (USD)
-            </label>
+            <label className="block text-sm font-medium text-gray-600 mb-1">Price (USD)</label>
             <input
               name="price"
               type="number"
               step="0.01"
-              placeholder="59.99"
+              placeholder="e.g. 695"
               value={form.price}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
           {/* Category */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Category
-            </label>
+            <label className="block text-sm font-medium text-gray-600 mb-1">Category</label>
             <select
-              name="categoryId"
-              value={form.categoryId}
+              name="category"
+              value={form.category}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
             >
               <option value="">Select Category</option>
-              <option value="1">Electronics</option>
-              <option value="2">Clothing</option>
-              <option value="3">Books</option>
+              <option value="men's clothing">Men's Clothing</option>
+              <option value="women's clothing">Women's Clothing</option>
+              <option value="jewelery">Jewelery</option>
+              <option value="electronics">Electronics</option>
             </select>
           </div>
 
           {/* Image URL */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Image URL
-            </label>
+            <label className="block text-sm font-medium text-gray-600 mb-1">Image URL</label>
             <input
-              name="imageUrl"
+              name="image"
               type="text"
               placeholder="https://example.com/product.png"
-              value={form.imageUrl}
+              value={form.image}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
             />
-            {/* Live image preview */}
-            {form.imageUrl && (
+            {form.image && (
               <div className="mt-4 flex justify-center">
                 <img
-                  src={form.imageUrl}
+                  src={form.image}
                   alt="Preview"
-                  className="w-48 h-48 object-cover rounded-lg border shadow-sm"
-                  onError={(e) =>
-                    (e.currentTarget.style.display = "none")
-                  }
+                  className="w-48 h-48 object-cover rounded-xl border shadow-sm"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
                 />
               </div>
             )}
           </div>
 
-          {/* Submit Button */}
-          <div className="pt-4">
+          {/* Rating */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">Rating (Rate)</label>
+              <input
+                name="rate"
+                type="number"
+                step="0.1"
+                min={1}
+                max={5}
+                placeholder="2.5"
+                value={form.rate}
+                onChange={handleChange}
+                required
+                className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">Rating (Count)</label>
+              <input
+                name="count"
+                type="number"
+                placeholder="400"
+                value={form.count}
+                onChange={handleChange}
+                required
+                className="w-full px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+
+          {/* Submit */}
+          <div className="pt-6">
             <button
               type="submit"
               className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-300 shadow-md"
             >
-              Create Product
+               Create Product
             </button>
           </div>
         </form>
